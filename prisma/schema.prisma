@@ -1,0 +1,146 @@
+// Prisma schema for trading dashboard
+// Using SQLite for lightweight deployment
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./trading.db"
+}
+
+// 情绪数据 - 每分钟更新
+model Sentiment {
+  id          Int      @id @default(autoincrement())
+  timestamp   DateTime @default(now())
+  
+  // 涨跌家数
+  upCount     Int      // 上涨家数
+  downCount   Int      // 下跌家数
+  
+  // 涨跌停
+  limitUp     Int      // 涨停数
+  limitDown   Int      // 跌停数
+  
+  // 炸板率
+  brokenRate  Float    // 炸板率 %
+  
+  // 情绪周期
+  phase       String   // 冰点/修复/升温/高潮/极度高潮
+  
+  // 主导维度
+  dimension   String   // 1.0/2.0/3.0
+  
+  @@index([timestamp])
+}
+
+// 四大指数
+model Index {
+  id        Int      @id @default(autoincrement())
+  timestamp DateTime @default(now())
+  
+  code      String   @unique  // 000001/399001/399006/000688
+  name      String            // 上证/深证/创业板/科创50
+  value     Float             // 指数点位
+  change    Float             // 涨跌幅 %
+  
+  @@index([timestamp])
+}
+
+// 策略状态
+model Strategy {
+  id          Int      @id @default(autoincrement())
+  updatedAt   DateTime @default(now())
+  
+  code        String   @unique  // 1.0/2.0/3.0
+  name        String            // 情绪极值打板/板块轮动/容量趋势
+  status      String            // 激活/休眠
+  
+  // 今日信号
+  signals     String?           // JSON array
+  
+  // 候选股
+  candidates  String?           // JSON array
+  
+  // 指标
+  winRate     Float             // 胜率
+  avgReturn   Float             // 平均收益
+  tradeCount  Int               // 交易次数
+}
+
+// 实时信号
+model Signal {
+  id        Int      @id @default(autoincrement())
+  timestamp DateTime @default(now())
+  
+  time      String   // 09:45
+  type      String   // 买点/卖点/告警
+  content   String   // 信号内容
+  level     String   // green/yellow/red
+  
+  dimension String?  // 1.0/2.0/3.0
+  
+  @@index([timestamp])
+}
+
+// 今日三档计划
+model ThreeTierPlan {
+  id        Int      @id @default(autoincrement())
+  updatedAt DateTime @default(now())
+  
+  tier      String   // 首选/次选/备选
+  stock     String   // 股票名
+  code      String   // 代码
+  pattern   String   // 模式
+  trigger   String   // 触发条件
+  position  String   // 仓位
+  status    String   // 状态
+}
+
+// 关注股/回避股
+model WatchStock {
+  id        Int      @id @default(autoincrement())
+  updatedAt DateTime @default(now())
+  
+  name      String
+  code      String
+  reason    String   // 关注原因
+  status    String   // +2.3%/-1.5%等
+  type      String   // watch/avoid
+  
+  @@unique([code, type])
+}
+
+// 板块热度
+model Sector {
+  id        Int      @id @default(autoincrement())
+  timestamp DateTime @default(now())
+  
+  name      String   @unique  // 半导体/AI应用/锂电池等
+  change    Float    // 涨跌幅
+  amount    Float    // 成交额(亿)
+  rank      Int      // 排名
+  
+  @@index([timestamp])
+}
+
+// 仓位管理
+model Position {
+  id          Int      @id @default(autoincrement())
+  updatedAt   DateTime @default(now())
+  
+  totalPercent Float  // 总仓位
+  cash         Float  // 现金比例
+  
+  // 各策略仓位 JSON
+  strategyPositions String? // {"1.0": 30, "2.0": 0, "3.0": 0}
+}
+
+// 系统配置
+model SystemConfig {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @default(now())
+}

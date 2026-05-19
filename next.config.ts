@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['better-sqlite3'],
+  // Supabase client is pure JS, no native modules needed
 };
 
 export default nextConfig;
